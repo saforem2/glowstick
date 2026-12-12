@@ -1,0 +1,73 @@
+glowstick — NOTICE
+==================
+
+The artwork files in `src/glowstick/data/` are redistributed unmodified from
+the CrunchBang Linux (#!) community, archlinux forums, nixers.net, and other
+public forum posts, circa 2009–2013. Authorship as recorded in each file's
+header comments is listed below. Where no author is recorded, the file is
+from the crunchbang "ANSI Color" collection, which was widely shared without
+explicit per-file attribution.
+
+These files were collected by the packager and are reproduced here with
+attribution to the best of available knowledge. They remain the property of
+their respective authors. If you are an author and want your work removed or
+re-credited, open an issue.
+
+The `glowstick` wrapper (CLI, packaging, metadata) is MIT licensed; see
+LICENSE.
+
+Per-file attribution
+--------------------
+
+alpha              Ivo — http://crunchbang.org/forums/viewtopic.php?pid=134749#p134749
+arch               Ivo — http://crunchbang.org/forums/viewtopic.php?pid=237794#p237794
+bars               pfh — http://crunchbang.org/forums/viewtopic.php?pid=139126#p139126 (mod by lolilolicon)
+blocks1            unknown (crunchbang ANSI color collection)
+blocks2            ed209
+bloks              unknown (crunchbang ANSI color collection)
+colorbars          unknown ("smpte color bars in sh")
+colortest          Daniel Crisman, The Bash Prompt HOWTO §6.1
+colortest-slim     machinebacon
+colorview          frexx.de — http://frexx.de/xterm-256-notes/ (colortable16.sh)
+colorwheel         baskerville — http://crunchbang.org/forums/viewtopic.php?pid=288344#p288344
+crowns             unknown — raw ANSI capture, no header; shipped as data, not executed
+dna                pfh — http://crunchbang.org/forums/viewtopic.php?pid=144011#p144011
+dotx               unknown
+elfman             unknown (crunchbang ANSI color collection)
+faces              pfh (crunchbang ANSI color collection)
+fade               pfh (crunchbang ANSI color collection)
+ghosts             pfh — http://crunchbang.org/forums/viewtopic.php?pid=157979#p157979
+guns               pfh — http://crunchbang.org/forums/viewtopic.php?pid=151602#p151602
+hex                SuNjACk — http://crunchbang.org/forums/viewtopic.php?pid=135226#p135226
+hex-block          Meyithi — https://bbs.archlinux.org/viewtopic.php?pid=1010829#p1010829
+illumina           venam — https://nixers.net/showthread.php?tid=1921
+jangofett          pfh (crunchbang ANSI color collection)
+monster            gutterslob — http://crunchbang.org/forums/viewtopic.php?pid=130590#p130590
+mouseface          Ivo
+mouseface2         unknown (Ivo-style variant)
+pacman             pfh — "ANSI color scheme script featuring PACMAN"
+panes              GekkoP — http://linuxbbq.org/bbs/viewtopic.php?f=4&t=1656#p33189
+pinguco            lantlos
+pipes1             Yu-Jie Lin — MIT-style permission header in file (2013)
+pipes2             pipes.sh derivative, MIT-style license inherited from pipes.sh
+pipes2-slim        pipes.sh derivative (slim)
+pukeskull          unknown (crunchbang ANSI color collection)
+rails              pfh (crunchbang ANSI color collection)
+rally-x            pfh — http://crunchbang.org/forums/viewtopic.php?pid=143700#p143700
+rupees             unknown (crunchbang ANSI color collection)
+space-invaders     unknown — http://crunchbanglinux.org/forums/post/126921/#p126921
+spectrum           crshd — http://crunchbang.org/forums/viewtopic.php?pid=128584#p128584
+square             muzieca (crunchbang ANSI color collection)
+tanks              muzieca (crunchbang ANSI color collection)
+thebat             pfh — http://crunchbang.org/forums/viewtopic.php?pid=151601#p151601
+thebat2            pfh (crunchbang ANSI color collection)
+tiefighter1        pfh (crunchbang ANSI color collection)
+tiefighter1-no-invo pfh (crunchbang ANSI color collection)
+tiefighter1row     pfh (crunchbang ANSI color collection)
+tiefighter2        pfh (crunchbang ANSI color collection)
+unowns             actionless (renamed from unowns.py)
+zwaves             pfh — http://crunchbang.org/forums/viewtopic.php?pid=141044#p141044
+crunch             gutterslob (crunchbang ANSI color collection)
+crunchbang         steampunknyanja (crunchbang ANSI color collection)
+crunchbang-mini    thevdude (crunchbang ANSI color collection)
+darthvader         pfh (crunchbang ANSI color collection)
