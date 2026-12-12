@@ -206,15 +206,21 @@ def build_parser() -> argparse.ArgumentParser:
                         help="arguments passed through to the artwork")
     p_show.set_defaults(func=cmd_show)
 
-    p_pal = sub.add_parser("palette", help="show or export the 16-color palette")
-    p_pal.set_defaults(func=None, _palette_parser=p_pal)
+    p_list_args = argparse.ArgumentParser(add_help=False)
+    p_list_args.add_argument("--format", default="swatches",
+                             choices=["swatches", "grid", "hex", "rgb", "hsl", "oklch", "oklab",
+                                      "json", "yaml", "css", "scss"])
+    _add_palette_args(p_list_args)
+
+    # `glowstick palette` with no subcommand renders the swatch list; the options
+    # live on the parent too so `glowstick palette --format json` works.
+    p_pal = sub.add_parser("palette", help="show or export the 16-color palette",
+                           parents=[p_list_args])
+    p_pal.set_defaults(func=cmd_palette_list)
     pal_sub = p_pal.add_subparsers(dest="palette_cmd")
 
-    p_list = pal_sub.add_parser("list", help="render or export the palette")
-    p_list.add_argument("--format", default="swatches",
-                        choices=["swatches", "grid", "hex", "rgb", "hsl", "oklch", "oklab",
-                                 "json", "yaml", "css", "scss"])
-    _add_palette_args(p_list)
+    p_list = pal_sub.add_parser("list", help="render or export the palette",
+                                parents=[p_list_args])
     p_list.set_defaults(func=cmd_palette_list)
 
     p_256 = pal_sub.add_parser("256", help="print the 256-color cube")
@@ -268,10 +274,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     func = getattr(args, "func", None)
     if func is None:
-        palette_parser = getattr(args, "_palette_parser", None)
-        if palette_parser is not None:
-            # bare `glowstick palette` -> list swatches
-            return cmd_palette_list(argparse.Namespace(format="swatches", file=None, default=False))
         parser.print_help()
         return 0
     try:
