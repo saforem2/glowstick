@@ -71,3 +71,13 @@ crunch             gutterslob (crunchbang ANSI color collection)
 crunchbang         steampunknyanja (crunchbang ANSI color collection)
 crunchbang-mini    thevdude (crunchbang ANSI color collection)
 darthvader         pfh (crunchbang ANSI color collection)
+
+Modifications to bundled files
+------------------------------
+pipes2-slim: `bc` invocation replaced with `awk` (POSIX; bc is not guaranteed
+             to be installed). Otherwise byte-identical to the original.
+crowns:      shipped as a raw ANSI capture; it has no shebang and is printed
+             verbatim rather than executed (the original file was never a
+             runnable script).
+unowns.py:   renamed to `unowns` so every artwork is a bare command name.
+             Contents unchanged.
