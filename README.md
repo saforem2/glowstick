@@ -1,13 +1,14 @@
 # glowstick
 
-CrunchBang-era ANSI color and terminal art scripts, packaged as a single
-zero-dependency command.
+CrunchBang-era ANSI color and terminal art scripts, plus a zero-dependency
+terminal color toolkit: palette inspection, 256-color cubes, WCAG contrast,
+and terminal-emulator theme export.
 
 ```bash
 uvx glowstick list          # every artwork
 uvx glowstick random        # run a random one
 uvx glowstick colortest     # run one by name
-uvx glowstick all           # print them all in sequence
+uvx glowstick palette       # show your 16 ANSI colors
 ```
 
 Or install it:
@@ -17,7 +18,7 @@ uv tool install glowstick
 glowstick --help
 ```
 
-## Commands
+## Artwork commands
 
 | Command | Description |
 | --- | --- |
@@ -33,11 +34,91 @@ Animated artworks (`pipes1`, `pipes2`, `pipes2-slim`) need a terminal; they wait
 for a keypress and are never picked by `random` or `all` unless `--animated` is
 passed.
 
+## Color commands
+
+`glowstick` reads your palette from `~/.Xresources` (`*color0` … `*color15`,
+plus optional `foreground` / `background`). Use `--file PATH` to point at
+another Xresources-style file, or `--default` to ignore it and use the built-in
+xterm defaults. If the file is missing or an index is absent, missing entries
+fall back to xterm defaults.
+
+### `glowstick palette` / `glowstick palette list`
+
+Render swatches (default), or export in another format:
+
+```bash
+glowstick palette                 # color swatches
+glowstick palette --format grid   # two rows of ANSI blocks
+glowstick palette --format hex|rgb|hsl|oklch|oklab   # name<TAB>value lines
+glowstick palette --format json
+glowstick palette --format yaml
+glowstick palette --format css    # :root { --color-…; color-scheme: dark }
+glowstick palette --format scss
+```
+
+### `glowstick palette 256`
+
+Print the 256-color table.
+
+```bash
+glowstick palette 256                  # standard xterm cube + grays
+glowstick palette 256 --derived        # derived from your palette via OKLab trilinear
+                                       # interpolation over the 8 corner colors
+glowstick palette 256 --format hex     # hex | rgb | hsl | oklch | oklab | json
+```
+
+`--derived` is not a standard — it is a deterministic derivation from your 16
+colors (black/red/green/yellow/blue/magenta/cyan/white as the eight corners of
+an RGB cube, interpolated in OKLab), useful for generating a matching cube for
+terminals that only accept 16-color palettes.
+
+### `glowstick palette contrast`
+
+WCAG 2.1 contrast ratios (not APCA).
+
+```bash
+glowstick palette contrast                 # fg on bg
+glowstick palette contrast '#ff00aa'     # that color vs palette bg
+glowstick palette contrast '#fff' '#000' # two hex colors
+glowstick palette contrast --vs all        # every palette color vs bg
+```
+
+Exits 1 when the single pair is below AA (4.5).
+
+### `glowstick palette check`
+
+Lint the palette: duplicate colors, a bright entry identical to its normal
+twin, and fg/bg contrast. Exits 1 if any problem is found.
+
+### `glowstick export <target>`
+
+Emit a theme snippet for a terminal emulator from the same palette:
+
+```bash
+glowstick export kitty      # kitty.conf color lines
+glowstick export alacritty  # alacritty.toml [colors.*] sections
+glowstick export wezterm    # wezterm.lua colors table
+glowstick export ghostty    # ghostty `palette = N=#rrggbb` lines
+```
+
+### `glowstick gradient FROM TO`
+
+Render an ANSI gradient strip in the terminal. Interpolates in OKLab by
+default; `--space rgb` for plain RGB.
+
+```bash
+glowstick gradient '#ff0088' '#00ffcc' --steps 64
+glowstick gradient 'oklch(0.7 0.2 30)' 'oklch(0.7 0.2 300)'
+```
+
+Accepted color literals: `#rgb`, `#rrggbb`, `rgb(…)`, `oklab(…)`, `oklch(…)`
+(percent lightness allowed in `oklch()`).
+
 ## Requirements
 
 Python ≥ 3.9, plus `sh` and `bash` on `PATH` (any POSIX system). `hex` and
 `hex-block` read colors from `~/.Xresources` and print empty color columns if
-it is missing. Nothing else is required — no third-party dependencies.
+it is missing. No third-party Python dependencies.
 
 ## Provenance and license
 
@@ -47,4 +128,5 @@ archlinux/nixers forums, and various forum posts circa 2009–2013. Authorship i
 recorded in the header comments of each file and summarized in `NOTICE`. They
 are redistributed as-is, with attribution, under the original authors' terms.
 
-The `glowstick` wrapper code (CLI, packaging) is MIT licensed. See `LICENSE`.
+The `glowstick` wrapper code (CLI, packaging, color math) is MIT licensed.
+See `LICENSE`.
