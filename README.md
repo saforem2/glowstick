@@ -130,3 +130,25 @@ are redistributed as-is, with attribution, under the original authors' terms.
 
 The `glowstick` wrapper code (CLI, packaging, color math) is MIT licensed.
 See `LICENSE`.
+
+## Releases
+
+Releases are automated. Every PR needs exactly one release label:
+`release:patch`, `release:minor`, `release:major`, or `release:skip`.
+Merging into `main` (with a merge commit, not squash) triggers
+`.github/workflows/release.yml`, which bumps the version from
+`src/glowstick/__init__.py` via hatch, prepends to `CHANGELOG.md`, tags `vX.Y.Z`,
+pushes atomically, creates a GitHub release, builds the distributions, and
+publishes to PyPI via trusted publishing (environment: `pypi`).
+
+A run releases everything merged since the last `v*` tag at the highest bump
+level among those PRs' labels. If every PR in the range is `release:skip`, no
+release happens. PRs must not merge with missing or conflicting release
+labels.
+
+To cut a release by hand (only if the workflow is unavailable):
+
+```bash
+hatch version patch   # or minor/major
+hatch build
+```
