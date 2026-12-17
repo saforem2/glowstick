@@ -19,27 +19,54 @@ from .color import (
 RESET = "\033[0m"
 
 
+def _sgr_bg(i: int) -> str:
+    """Background SGR for ANSI color slot *i* (0-7 normal, 8-15 bright)."""
+    if i < 8:
+        return f"\033[{40 + i}m"
+    return f"\033[{100 + (i - 8)}m"
+
+
+def _sgr_256(n: int) -> str:
+    return f"\033[48;5;{n}m"
+
+
 def render_swatches(pal: Palette, out) -> None:
+    """Swatches drawn with terminal ANSI colors (SGR 40-47/100-107).
+
+    The rendered color is whatever the terminal/theme maps those slots to,
+    exactly like the artwork scripts; it does not depend on the parsed palette,
+    which is why the hex column is printed alongside.
+    """
     fg, bg = pal.resolve_fg(), pal.resolve_bg()
-    for i, rgb in enumerate(pal.colors):
-        r, g, b = (round(c * 255) for c in rgb)
-        out.write(f"{i:>2}  {ANSI_NAMES[i]:<14} \033[48;2;{r};{g};{b}m        {RESET}  {to_hex(rgb)}\n")
+    for i in range(16):
+        rgb = pal.colors[i]
+        out.write(f"{i:>2}  {ANSI_NAMES[i]:<14} {_sgr_bg(i)}        {RESET}  {to_hex(rgb)}\n")
     out.write(f"fg {to_hex(fg)}   bg {to_hex(bg)}\n")
 
 
 def render_grid(pal: Palette, out) -> None:
-    """Two rows of 8 half-block colored swatches, ansi16."""
-    cells = []
-    for i, rgb in enumerate(pal.colors):
-        r, g, b = (round(c * 255) for c in rgb)
-        cells.append(f"\033[48;2;{r};{g};{b}m      {RESET}")
+    """Two rows of 8 colored cells, drawn with terminal ANSI backgrounds."""
+    cells = [f"{_sgr_bg(i)}      {RESET}" for i in range(16)]
     out.write("".join(cells[:8]) + "\n" + "".join(cells[8:]) + "\n")
 
 
-def render_256(colors, out) -> None:
+def render_256(colors, out, *, terminal_indexed: bool = True) -> None:
+    """Draw the 256-color table.
+
+    With terminal_indexed=True (the default) each cell uses SGR 48;5;n, so the
+    output shows the terminal's own 256-color cube like the artwork scripts do.
+    Pass False to render the supplied colors as truecolor (used by --derived,
+    which has no corresponding SGR indices).
+    """
     for i, rgb in enumerate(colors):
-        r, g, b = (round(c * 255) for c in rgb)
-        out.write(f"{i:>3} \033[48;2;{r};{g};{b}m     {RESET} {to_hex(rgb)}\n")
+        if terminal_indexed:
+            cell = _sgr_256(i)
+            note = ""
+        else:
+            r, g, b = (round(c * 255) for c in rgb)
+            cell = f"\033[48;2;{r};{g};{b}m"
+            note = f" {to_hex(rgb)}"
+        out.write(f"{i:>3} {cell}     {RESET}{note}\n")
         if (i + 1) % 16 == 0:
             out.write("\n")
 

@@ -127,7 +127,9 @@ def cmd_palette_256(args: argparse.Namespace) -> int:
     colors = derived_256(pal) if args.derived else xterm_256()
     src = "derived from palette" if args.derived else "xterm standard"
     if args.format == "text":
-        _p.render_256(colors, sys.stdout)
+        # The stock xterm cube maps 1:1 onto SGR 48;5;n so the terminal decides the colors.
+        # A derived cube has no SGR indices, so render it as truecolor.
+        _p.render_256(colors, sys.stdout, terminal_indexed=not args.derived)
         return 0
     if args.format == "json":
         import json
