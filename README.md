@@ -51,15 +51,20 @@ fall back to xterm defaults.
 
 ### `glowstick palette` / `glowstick palette list`
 
-Render swatches (default), or export in another format:
+The swatch renderers paint with terminal ANSI escapes (`40`–`47` / `100`–`107` for
+the 16 colors, `48;5;n` for the 256 cube), so the cells show whatever colors your
+terminal/theme maps those slots to — the same colors the artwork scripts get. The
+hex/contrast/export formats still use the palette read from `~/.Xresources` (or
+`--default`), since there is no ANSI escape for a hex value.
 
 ```bash
-glowstick palette                 # color swatches
+glowstick palette                 # color swatches (SGR 40-47/100-107)
 glowstick palette --format grid   # two rows of ANSI blocks
 glowstick palette --format hex|rgb|hsl|oklch|oklab   # name<TAB>value lines
 glowstick palette --format json
 glowstick palette --format yaml
-glowstick palette --format css    # :root { --color-…; color-scheme: dark }
+glowstick palette --format css         # :root { --color-…; color-scheme: dark }
+glowstick palette --format css-oklch   # same, with oklch(L C H) values
 glowstick palette --format scss
 ```
 
@@ -68,9 +73,10 @@ glowstick palette --format scss
 Print the 256-color table.
 
 ```bash
-glowstick palette 256                  # standard xterm cube + grays
+glowstick palette 256                  # standard xterm cube + grays (SGR 48;5;n)
 glowstick palette 256 --derived        # derived from your palette via OKLab trilinear
                                        # interpolation over the 8 corner colors
+                                       # (rendered as 24-bit color; there is no SGR index for it)
 glowstick palette 256 --format hex     # hex | rgb | hsl | oklch | oklab | json
 ```
 

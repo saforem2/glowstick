@@ -127,7 +127,9 @@ def cmd_palette_256(args: argparse.Namespace) -> int:
     colors = derived_256(pal) if args.derived else xterm_256()
     src = "derived from palette" if args.derived else "xterm standard"
     if args.format == "text":
-        _p.render_256(colors, sys.stdout)
+        # The stock xterm cube maps 1:1 onto SGR 48;5;n so the terminal decides the colors.
+        # A derived cube has no SGR indices, so render it as truecolor.
+        _p.render_256(colors, sys.stdout, terminal_indexed=not args.derived)
         return 0
     if args.format == "json":
         import json
@@ -209,7 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_list_args = argparse.ArgumentParser(add_help=False)
     p_list_args.add_argument("--format", default="swatches",
                              choices=["swatches", "grid", "hex", "rgb", "hsl", "oklch", "oklab",
-                                      "json", "yaml", "css", "scss"])
+                                      "json", "yaml", "css", "css-oklch", "scss"])
     _add_palette_args(p_list_args)
 
     # `glowstick palette` with no subcommand renders the swatch list; the options
