@@ -63,7 +63,8 @@ glowstick palette --format grid   # two rows of ANSI blocks
 glowstick palette --format hex|rgb|hsl|oklch|oklab   # name<TAB>value lines
 glowstick palette --format json
 glowstick palette --format yaml
-glowstick palette --format css    # :root { --color-…; color-scheme: dark }
+glowstick palette --format css         # :root { --color-…; color-scheme: dark }
+glowstick palette --format css-oklch   # same, with oklch(L C H) values
 glowstick palette --format scss
 ```
 

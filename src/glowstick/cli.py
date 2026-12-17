@@ -211,7 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_list_args = argparse.ArgumentParser(add_help=False)
     p_list_args.add_argument("--format", default="swatches",
                              choices=["swatches", "grid", "hex", "rgb", "hsl", "oklch", "oklab",
-                                      "json", "yaml", "css", "scss"])
+                                      "json", "yaml", "css", "css-oklch", "scss"])
     _add_palette_args(p_list_args)
 
     # `glowstick palette` with no subcommand renders the swatch list; the options

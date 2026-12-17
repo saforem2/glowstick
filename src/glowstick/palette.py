@@ -9,8 +9,8 @@ from .color import (
     Palette,
     contrast_grade,
     contrast_ratio,
-    oklch_to_oklab,
     format_color,
+    oklab_to_oklch,
     oklab_to_rgb,
     rgb_to_oklab,
     to_hex,
@@ -84,6 +84,14 @@ def export(pal: Palette, fmt: str, out) -> int:
         out.write(":root {\n")
         for name, rgb in _named(pal):
             out.write(f"  --color-{name}: {to_hex(rgb)};\n")
+        out.write("  color-scheme: dark;\n}\n")
+        return 0
+    if fmt == "css-oklch":
+        out.write(":root {\n")
+        for name, rgb in _named(pal):
+            L, a, b = rgb_to_oklab(*rgb)
+            L, C, H = oklab_to_oklch(L, a, b)
+            out.write(f"  --color-{name}: oklch({L:.4f} {C:.4f} {H:.1f});\n")
         out.write("  color-scheme: dark;\n}\n")
         return 0
     if fmt == "scss":
