@@ -3,6 +3,16 @@
 All notable changes to this project are documented in this file. Dates are UTC.
 
 
+
+## [v0.2.2](https://github.com/saforem2/glowstick/releases/tag/v0.2.2)
+
+> 17 December 2026
+
+- Merge pull request #4 from saforem2/feat/palette-sgr-swatches [`20afb1c`](https://github.com/saforem2/glowstick/commit/20afb1c9480d293371fef19032779710ec8d6d11)
+- Add palette rendering regression tests [`2706190`](https://github.com/saforem2/glowstick/commit/27061903a6381f19920258483739e18173f02a42)
+- Add --format css-oklch for palette export [`cda24a6`](https://github.com/saforem2/glowstick/commit/cda24a60f8d05502e379401aba66e3544561f1c8)
+- Render palette swatches with terminal SGR colors [`e3755b3`](https://github.com/saforem2/glowstick/commit/e3755b305522120b5b0243831b702e1e2c17de6c)
+
 ## [v0.2.1](https://github.com/saforem2/glowstick/releases/tag/v0.2.1)
 
 > 17 December 2026
