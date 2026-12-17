@@ -4,6 +4,13 @@ CrunchBang-era ANSI color and terminal art scripts, plus a zero-dependency
 terminal color toolkit: palette inspection, 256-color cubes, WCAG contrast,
 and terminal-emulator theme export.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/glowstick-dark.png">
+    <img alt="glowstick colortest, ghosts, alpha and fade output" src="docs/glowstick-light.png" width="500">
+  </picture>
+</p>
+
 ```bash
 uvx glowstick list          # every artwork
 uvx glowstick random        # run a random one
