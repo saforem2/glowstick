@@ -6,8 +6,8 @@ and terminal-emulator theme export.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/glowstick-dark.png">
-    <img alt="glowstick colortest, ghosts, alpha and fade output" src="docs/glowstick-light.png" width="500">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saforem2/glowstick/main/docs/glowstick-dark.png">
+    <img alt="glowstick colortest, ghosts, alpha and fade output" src="https://raw.githubusercontent.com/saforem2/glowstick/main/docs/glowstick-light.png" width="500">
   </picture>
 </p>
 
