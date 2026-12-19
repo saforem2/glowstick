@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. Dates are UTC.
 
 
 
+
+## [v0.2.4](https://github.com/saforem2/glowstick/releases/tag/v0.2.4)
+
+> 19 December 2026
+
+- Merge pull request #6 from saforem2/docs/pypi-readme-image-urls [`7e83f40`](https://github.com/saforem2/glowstick/commit/7e83f404e3d9be55a35543ab5acc51ed981bc59d)
+- docs: use absolute image URLs so PyPI renders README screenshots [`3320793`](https://github.com/saforem2/glowstick/commit/33207930be8fb7c25f95194981cf8b97e06a352d)
+
 ## [v0.2.3](https://github.com/saforem2/glowstick/releases/tag/v0.2.3)
 
 > 19 December 2026
