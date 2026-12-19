@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. Dates are UTC.
 
 
 
+
+## [v0.2.3](https://github.com/saforem2/glowstick/releases/tag/v0.2.3)
+
+> 19 December 2026
+
+- Merge pull request #5 from saforem2/feat/palette-terminal-detection [`3b76ee4`](https://github.com/saforem2/glowstick/commit/3b76ee495666c996be16a46a5005c8f56be1288c)
+- Ghostty: honor window-colorspace when decoding palette [`50442c3`](https://github.com/saforem2/glowstick/commit/50442c34c4a528e9b24d28df954b6e87593a5669)
+- iTerm2: convert P3 profile colors to sRGB [`08560d9`](https://github.com/saforem2/glowstick/commit/08560d918c0a3e885d759103179584a7f386c9bd)
+- Detect terminal theme for hex palette values [`073b887`](https://github.com/saforem2/glowstick/commit/073b8878024058c05275069e20c561325dda7a74)
+
 ## [v0.2.2](https://github.com/saforem2/glowstick/releases/tag/v0.2.2)
 
 > 17 December 2026
