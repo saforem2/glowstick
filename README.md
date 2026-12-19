@@ -43,19 +43,34 @@ passed.
 
 ## Color commands
 
-`glowstick` reads your palette from `~/.Xresources` (`*color0` … `*color15`,
-plus optional `foreground` / `background`). Use `--file PATH` to point at
-another Xresources-style file, or `--default` to ignore it and use the built-in
-xterm defaults. If the file is missing or an index is absent, missing entries
-fall back to xterm defaults.
+`glowstick` picks a palette in this order:
+
+1. `--file PATH` (explicit Xresources-style file), if given;
+2. `~/.Xresources`, if it exists (`*color0` … `*color15`, optional `foreground`/`background`);
+3. the live theme of the terminal you are running in, when we can detect it:
+   - **kitty** — via `kitten @ get-colors`; uses `$KITTY_LISTEN_ON` when set (i.e. when running
+     inside kitty), otherwise probes any live sockets under `~/.local/state/kitty/kitty-*` in name order;
+   - **Ghostty** — via `ghostty +show-config --no-pager`, which resolves `theme = dark:…,light:…`;
+   - **iTerm2** — the default profile (`New Bookmarks` → `Default Bookmark Guid`) from
+     `~/Library/Preferences/com.googlecode.iterm2.plist`, reading its `Ansi N Color` /
+     `Foreground|Background Color` (and the `(Dark)`/`(Light)` variants when present);
+   `$TERM_PROGRAM` selects which one to try first; when unset or unrecognized, all live
+   alternatives are probed in the order kitty → Ghostty → iTerm2;
+4. the built-in xterm defaults.
+
+`--default` forces the xterm defaults regardless. Detection is silent on any failure —
+missing binary, unreachable socket, unparseable config/plist — and falls through to the
+next source. Detection only affects the hex/palette values; the swatch renderers always
+paint with the terminal's own SGR slots and need no palette lookup. Missing entries in a
+palette file still fall back to xterm defaults.
 
 ### `glowstick palette` / `glowstick palette list`
 
 The swatch renderers paint with terminal ANSI escapes (`40`–`47` / `100`–`107` for
 the 16 colors, `48;5;n` for the 256 cube), so the cells show whatever colors your
 terminal/theme maps those slots to — the same colors the artwork scripts get. The
-hex/contrast/export formats still use the palette read from `~/.Xresources` (or
-`--default`), since there is no ANSI escape for a hex value.
+hex/contrast/export formats use the palette resolved above (`--default` forces xterm),
+since there is no ANSI escape for a hex value.
 
 ```bash
 glowstick palette                 # color swatches (SGR 40-47/100-107)

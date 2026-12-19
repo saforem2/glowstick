@@ -221,6 +221,295 @@ class Palette:
         return ANSI_NAMES[i]
 
 
+# --- kitty remote control ---
+#
+# kitty exposes the *live* theme over a unix socket via `kitten @ get-colors`.
+# Children of a kitty window get KITTY_LISTEN_ON pointing at that socket, so the
+# bare `kitten @ get-colors` works there. When it is unset (e.g. invoked from
+# outside kitty), fall back to probing the per-instance sockets under
+# ~/.local/state/kitty, which is a best-effort convenience, not a contract.
+#
+# Xresources remains higher priority and the default fallback; kitty is used
+# only when no Xresources file exists.
+
+def _socket_live(path: str) -> bool:
+    import socket as _socket
+    try:
+        s = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+        s.settimeout(0.5)
+        s.connect(path)
+        s.close()
+        return True
+    except OSError:
+        return False
+
+
+_KITTY_COLOR_RE = re.compile(r"^(color[0-9]+|foreground|background)\s+(#[0-9a-fA-F]{6})\b", re.M)
+
+
+def _kitty_candidates() -> list[str | None]:
+    sock = os.environ.get("KITTY_LISTEN_ON")
+    if sock:
+        return [sock]
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    d = os.path.join(base, "kitty")
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        return []
+    return [f"unix:{os.path.join(d, n)}" for n in names
+            if n.startswith("kitty-") and _socket_live(os.path.join(d, n))]
+
+
+def _parse_kitty_colors(text: str) -> Palette | None:
+    found = {m.group(1): m.group(2) for m in _KITTY_COLOR_RE.finditer(text)}
+    slots = [found.get(f"color{i}") for i in range(16)]
+    if any(v is None for v in slots):
+        return None
+    fg, bg = found.get("foreground"), found.get("background")
+    return Palette(
+        [parse_hex(v) for v in slots],  # type: ignore[arg-type]
+        parse_hex(fg) if fg else None,
+        parse_hex(bg) if bg else None,
+        "kitty (live theme)",
+    )
+
+
+def kitty_palette() -> Palette | None:
+    """Return kitty's live theme, or None.
+
+    Silent failure by design: any kitty/probe problem falls back to the
+    Xresources / xterm-default path in load_palette().
+    """
+    import subprocess
+
+    for sock in _kitty_candidates():
+        cmd = ["kitten", "@"]
+        if sock:
+            cmd += ["--to", sock]
+        cmd.append("get-colors")
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=2.0)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if proc.returncode != 0:
+            continue
+        pal = _parse_kitty_colors(proc.stdout)
+        if pal is not None:
+            return pal
+    return None
+
+
+
+# --- ghostty -------------------------------------------------------------
+#
+# Ghostty has no remote-control socket for live colors. Its config is static
+# text, and may use `theme = dark:...,light:...` selected by macOS appearance.
+# `ghostty +show-config` resolves that for the current appearance, so we parse
+# that. If the binary is not reachable or parsing fails, return None silently.
+
+def _ghostty_bin() -> str | None:
+    import shutil
+    found = shutil.which("ghostty")
+    if found:
+        return found
+    app = "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    return app if os.path.exists(app) else None
+
+
+_GHOSTTY_PALETTE_RE = re.compile(
+    r"^palette\s*=\s*(\d{1,3})\s*=\s*(#[0-9a-fA-F]{6})\s*$", re.M
+)
+_GHOSTTY_PAIR_RE = re.compile(
+    r"^(foreground|background)\s*=\s*(#[0-9a-fA-F]{6})\s*$", re.M
+)
+_GHOSTTY_COLORSPACE_RE = re.compile(
+    r"^window-colorspace\s*=\s*([A-Za-z0-9_-]+)\s*$", re.M
+)
+
+
+def _parse_ghostty_show_config(text: str) -> Palette | None:
+    slots_map = dict((int(i), h) for i, h in _GHOSTTY_PALETTE_RE.findall(text))
+    pairs = dict(_GHOSTTY_PAIR_RE.findall(text))
+    # Ghostty interprets configured color values in `window-colorspace`
+    # (default sRGB). If set to display-p3, convert, mirroring iTerm2 handling.
+    if m := _GHOSTTY_COLORSPACE_RE.search(text):
+        space = m.group(1).strip().lower()
+    else:
+        space = "srgb"
+    is_p3 = space == "display-p3"
+
+    def conv(h: str):
+        rgb = parse_hex(h)
+        return _p3_to_srgb(rgb) if is_p3 else rgb
+
+    slots = [slots_map.get(i) for i in range(16)]
+    if any(v is None for v in slots):
+        return None
+    return Palette(
+        [conv(v) for v in slots],  # type: ignore[arg-type]
+        conv(pairs["foreground"]) if "foreground" in pairs else None,
+        conv(pairs["background"]) if "background" in pairs else None,
+        "ghostty (show-config)" + (" (display-p3)" if is_p3 else ""),
+    )
+
+
+def ghostty_palette() -> Palette | None:
+    bin_ = _ghostty_bin()
+    if not bin_:
+        return None
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            [bin_, "+show-config", "--no-pager"],
+            capture_output=True, text=True, timeout=3.0,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    return _parse_ghostty_show_config(proc.stdout)
+
+
+# --- iTerm2 ------------------------------------------------------------------
+#
+# iTerm2 stores profile colors in com.googlecode.iterm2.plist under
+# "New Bookmarks". We resolve "Default Bookmark Guid" and read that profile's
+# Ansi 0..15 Color plus Foreground/Background. Each entry is a dict of
+# 0..1 float components plus a "Color Space" tag ("P3", "sRGB", "Calibrated",
+# "Device RGB", ...). iTerm2's own defaults are Display P3, so components must
+# be converted from P3 to sRGB; passing them through shifts saturated channel
+# values by up to ~0.3. Values with a "(Light)"/"(Dark)" suffix override the
+# base value when the appearance matches.
+
+_ITERM_PLIST = os.path.expanduser("~/Library/Preferences/com.googlecode.iterm2.plist")
+
+# Display-P3 (D65) -> CIE XYZ -> sRGB (D65)
+_P3_TO_XYZ = (
+    (0.4865709486, 0.2656676932, 0.1982172852),
+    (0.2289745641, 0.6917385218, 0.0792869141),
+    (0.0000000000, 0.0451133819, 1.0439443689),
+)
+_XYZ_TO_SRGB = (
+    ( 3.2404542, -1.5371385, -0.4985314),
+    (-0.9692660,  1.8760108,  0.0415560),
+    ( 0.0556434, -0.2040259,  1.0572252),
+)
+
+
+def _p3_to_srgb(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
+    r, g, b = (_srgb_to_linear(c) for c in rgb)
+    x = sum(_P3_TO_XYZ[0][i] * v for i, v in enumerate((r, g, b)))
+    y = sum(_P3_TO_XYZ[1][i] * v for i, v in enumerate((r, g, b)))
+    z = sum(_P3_TO_XYZ[2][i] * v for i, v in enumerate((r, g, b)))
+    out = []
+    for row in _XYZ_TO_SRGB:
+        out.append(_linear_to_srgb(row[0] * x + row[1] * y + row[2] * z))
+    return out[0], out[1], out[2]
+
+
+def _iterm_appearance() -> str:
+    """macOS appearance is Light when the AppleInterfaceStyle key is absent.
+
+    iTerm2's automatic appearance follows the system setting the same way;
+    a missing key means Light (the key is only written when Dark is on).
+    """
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            ["defaults", "read", "-g", "AppleInterfaceStyle"],
+            capture_output=True, text=True, timeout=1.0,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "light"
+    if proc.returncode != 0:
+        return "light"
+    return "dark" if proc.stdout.strip().lower() == "dark" else "light"
+
+
+def _iterm_component(entry) -> tuple[float, float, float] | None:
+    try:
+        rgb = (
+            float(entry["Red Component"]),
+            float(entry["Green Component"]),
+            float(entry["Blue Component"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+    space = str(entry.get("Color Space", "sRGB")).strip().lower()
+    if space == "p3":
+        return _p3_to_srgb(rgb)
+    if space in {"srgb", "calibrated", "device", "genericrgb", "browser"}:
+        return tuple(min(1.0, max(0.0, c)) for c in rgb)
+    # Unknown space: pass through rather than guess a transform.
+    return tuple(min(1.0, max(0.0, c)) for c in rgb)
+
+
+def _iterm_color(profile: dict, key: str, appearance: str):
+    """Pick the appearance-specific variant, else the unsuffixed base."""
+    for candidate in (f"{key} ({appearance.capitalize()})", key):
+        entry = profile.get(candidate)
+        if isinstance(entry, dict):
+            rgb = _iterm_component(entry)
+            if rgb is not None:
+                return rgb
+    return None
+
+
+def iterm2_palette() -> Palette | None:
+    if not os.path.exists(_ITERM_PLIST):
+        return None
+    import plistlib
+
+    try:
+        with open(_ITERM_PLIST, "rb") as fh:
+            data = plistlib.load(fh)
+    except Exception:
+        return None
+    bookmarks = [b for b in (data.get("New Bookmarks") or []) if isinstance(b, dict)]
+    if not bookmarks:
+        return None
+    guid = data.get("Default Bookmark Guid")
+    profile = next((b for b in bookmarks if b.get("Guid") == guid), None) if guid else None
+    if profile is None:
+        profile = bookmarks[0]
+    appearance = _iterm_appearance()
+    slots = [_iterm_color(profile, f"Ansi {i} Color", appearance) for i in range(16)]
+    if any(v is None for v in slots):
+        return None
+    fg = _iterm_color(profile, "Foreground Color", appearance)
+    bg = _iterm_color(profile, "Background Color", appearance)
+    return Palette(
+        list(slots),
+        fg,
+        bg,
+        f"iterm2 ({appearance} {profile.get('Name', 'profile')})",
+    )
+
+
+# --- terminal autodetection ---------------------------------------------------
+
+def _terminal_kind() -> str | None:
+    tp = (os.environ.get("TERM_PROGRAM") or "").lower()
+    if tp in {"ghostty", "iterm.app", "iterm2"}:
+        return {"ghostty": "ghostty", "iterm.app": "iterm2", "iterm2": "iterm2"}[tp]
+    if tp == "kitty" or os.environ.get("KITTY_WINDOW_ID"):
+        return "kitty"
+    return None
+
+
+def _terminal_palette(kind: str):
+    if kind == "kitty":
+        return kitty_palette()
+    if kind == "ghostty":
+        return ghostty_palette()
+    if kind == "iterm2":
+        return iterm2_palette()
+    return None
+
+
 def load_palette(path: str | None, use_default: bool) -> Palette:
     if use_default:
         return Palette.default()
@@ -229,6 +518,17 @@ def load_palette(path: str | None, use_default: bool) -> Palette:
     default = os.path.expanduser("~/.Xresources")
     if os.path.exists(default):
         return Palette.from_file(default)
+    kind = _terminal_kind()
+    if kind is not None:
+        pal = _terminal_palette(kind)
+        if pal is not None:
+            return pal
+    for candidate in ("kitty", "ghostty", "iterm2"):
+        if candidate == kind:
+            continue
+        pal = _terminal_palette(candidate)
+        if pal is not None:
+            return pal
     return Palette.default()
 
 
