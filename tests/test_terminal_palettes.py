@@ -83,3 +83,44 @@ class LoadPaletteFallbackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ITermConversionTests(unittest.TestCase):
+    def test_p3_to_srgb_matches_coregraphics(self):
+        # Reference values from CGColor(displayP3 -> sRGB) on macOS.
+        from glowstick.color import _p3_to_srgb
+
+        cases = {
+            (0.0, 0.6784, 0.2196): (0.0, 0.691102, 0.103543),
+            (1.0, 0.3216, 0.3216): (1.0, 0.237072, 0.285844),
+            (0.3306, 0.7262, 0.8186): (0.000106, 0.737276, 0.831343),
+        }
+        for src, expected in cases.items():
+            got = _p3_to_srgb(src)
+            for g, e in zip(got, expected):
+                self.assertAlmostEqual(g, e, places=3)
+
+    def test_p3_to_srgb_keeps_neutral_gray(self):
+        from glowstick.color import _p3_to_srgb
+
+        for t in (0.0, 0.25, 0.5, 0.75, 1.0):
+            got = _p3_to_srgb((t, t, t))
+            for g in got:
+                self.assertAlmostEqual(g, t, delta=2e-4)
+
+    def test_p3_entry_is_converted_in_component(self):
+        from glowstick.color import _iterm_component
+
+        entry = {"Red Component": 1.0, "Green Component": 0.3216, "Blue Component": 0.3216,
+                 "Color Space": "P3"}
+        got = _iterm_component(entry)
+        self.assertAlmostEqual(got[0], 1.0, places=3)
+        self.assertAlmostEqual(got[1], 0.237072, places=3)
+        self.assertAlmostEqual(got[2], 0.285844, places=3)
+
+    def test_srgb_entry_is_not_converted(self):
+        from glowstick.color import _iterm_component
+
+        entry = {"Red Component": 0.25, "Green Component": 0.5, "Blue Component": 0.75,
+                 "Color Space": "sRGB"}
+        self.assertEqual(_iterm_component(entry), (0.25, 0.5, 0.75))

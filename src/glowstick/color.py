@@ -361,14 +361,45 @@ def ghostty_palette() -> Palette | None:
 #
 # iTerm2 stores profile colors in com.googlecode.iterm2.plist under
 # "New Bookmarks". We resolve "Default Bookmark Guid" and read that profile's
-# Ansi 0..15 Color plus Foreground/Background. Components are 0..1 floats
-# (P3 space; we treat them as sRGB — close enough for display). Values with a
-# "(Light)"/"(Dark)" suffix override the base value when the appearance matches.
+# Ansi 0..15 Color plus Foreground/Background. Each entry is a dict of
+# 0..1 float components plus a "Color Space" tag ("P3", "sRGB", "Calibrated",
+# "Device RGB", ...). iTerm2's own defaults are Display P3, so components must
+# be converted from P3 to sRGB; passing them through shifts saturated channel
+# values by up to ~0.3. Values with a "(Light)"/"(Dark)" suffix override the
+# base value when the appearance matches.
 
 _ITERM_PLIST = os.path.expanduser("~/Library/Preferences/com.googlecode.iterm2.plist")
 
+# Display-P3 (D65) -> CIE XYZ -> sRGB (D65)
+_P3_TO_XYZ = (
+    (0.4865709486, 0.2656676932, 0.1982172852),
+    (0.2289745641, 0.6917385218, 0.0792869141),
+    (0.0000000000, 0.0451133819, 1.0439443689),
+)
+_XYZ_TO_SRGB = (
+    ( 3.2404542, -1.5371385, -0.4985314),
+    (-0.9692660,  1.8760108,  0.0415560),
+    ( 0.0556434, -0.2040259,  1.0572252),
+)
+
+
+def _p3_to_srgb(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
+    r, g, b = (_srgb_to_linear(c) for c in rgb)
+    x = sum(_P3_TO_XYZ[0][i] * v for i, v in enumerate((r, g, b)))
+    y = sum(_P3_TO_XYZ[1][i] * v for i, v in enumerate((r, g, b)))
+    z = sum(_P3_TO_XYZ[2][i] * v for i, v in enumerate((r, g, b)))
+    out = []
+    for row in _XYZ_TO_SRGB:
+        out.append(_linear_to_srgb(row[0] * x + row[1] * y + row[2] * z))
+    return out[0], out[1], out[2]
+
 
 def _iterm_appearance() -> str:
+    """macOS appearance is Light when the AppleInterfaceStyle key is absent.
+
+    iTerm2's automatic appearance follows the system setting the same way;
+    a missing key means Light (the key is only written when Dark is on).
+    """
     import subprocess
 
     try:
@@ -377,22 +408,32 @@ def _iterm_appearance() -> str:
             capture_output=True, text=True, timeout=1.0,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return "dark"
+        return "light"
+    if proc.returncode != 0:
+        return "light"
     return "dark" if proc.stdout.strip().lower() == "dark" else "light"
 
 
 def _iterm_component(entry) -> tuple[float, float, float] | None:
     try:
-        return (
+        rgb = (
             float(entry["Red Component"]),
             float(entry["Green Component"]),
             float(entry["Blue Component"]),
         )
     except (KeyError, TypeError, ValueError):
         return None
+    space = str(entry.get("Color Space", "sRGB")).strip().lower()
+    if space == "p3":
+        return _p3_to_srgb(rgb)
+    if space in {"srgb", "calibrated", "device", "genericrgb", "browser"}:
+        return tuple(min(1.0, max(0.0, c)) for c in rgb)
+    # Unknown space: pass through rather than guess a transform.
+    return tuple(min(1.0, max(0.0, c)) for c in rgb)
 
 
 def _iterm_color(profile: dict, key: str, appearance: str):
+    """Pick the appearance-specific variant, else the unsuffixed base."""
     for candidate in (f"{key} ({appearance.capitalize()})", key):
         entry = profile.get(candidate)
         if isinstance(entry, dict):
