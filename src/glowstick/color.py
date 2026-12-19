@@ -323,19 +323,34 @@ _GHOSTTY_PALETTE_RE = re.compile(
 _GHOSTTY_PAIR_RE = re.compile(
     r"^(foreground|background)\s*=\s*(#[0-9a-fA-F]{6})\s*$", re.M
 )
+_GHOSTTY_COLORSPACE_RE = re.compile(
+    r"^window-colorspace\s*=\s*([A-Za-z0-9_-]+)\s*$", re.M
+)
 
 
 def _parse_ghostty_show_config(text: str) -> Palette | None:
     slots_map = dict((int(i), h) for i, h in _GHOSTTY_PALETTE_RE.findall(text))
     pairs = dict(_GHOSTTY_PAIR_RE.findall(text))
+    # Ghostty interprets configured color values in `window-colorspace`
+    # (default sRGB). If set to display-p3, convert, mirroring iTerm2 handling.
+    if m := _GHOSTTY_COLORSPACE_RE.search(text):
+        space = m.group(1).strip().lower()
+    else:
+        space = "srgb"
+    is_p3 = space == "display-p3"
+
+    def conv(h: str):
+        rgb = parse_hex(h)
+        return _p3_to_srgb(rgb) if is_p3 else rgb
+
     slots = [slots_map.get(i) for i in range(16)]
     if any(v is None for v in slots):
         return None
     return Palette(
-        [parse_hex(v) for v in slots],  # type: ignore[arg-type]
-        parse_hex(pairs["foreground"]) if "foreground" in pairs else None,
-        parse_hex(pairs["background"]) if "background" in pairs else None,
-        "ghostty (show-config)",
+        [conv(v) for v in slots],  # type: ignore[arg-type]
+        conv(pairs["foreground"]) if "foreground" in pairs else None,
+        conv(pairs["background"]) if "background" in pairs else None,
+        "ghostty (show-config)" + (" (display-p3)" if is_p3 else ""),
     )
 
 

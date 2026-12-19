@@ -124,3 +124,26 @@ class ITermConversionTests(unittest.TestCase):
         entry = {"Red Component": 0.25, "Green Component": 0.5, "Blue Component": 0.75,
                  "Color Space": "sRGB"}
         self.assertEqual(_iterm_component(entry), (0.25, 0.5, 0.75))
+
+
+class GhosttyColorspaceTests(unittest.TestCase):
+    def test_display_p3_config_is_converted(self):
+        from glowstick.color import _parse_ghostty_show_config
+
+        base = GHOSTTY_SHOW_CONFIG_SAMPLE
+        p3 = base + "window-colorspace = display-p3\n"
+        s_ = _parse_ghostty_show_config(base)
+        p = _parse_ghostty_show_config(p3)
+        self.assertIsNotNone(p)
+        self.assertIn("display-p3", p.source)
+        # red slot #ff0000 in P3 should NOT round-trip to pure (1,0,0) in sRGB
+        self.assertNotEqual(p.colors[1], s_.colors[1])
+        # grayscale stays gray
+        self.assertAlmostEqual(p.colors[7][0], p.colors[7][1], places=3)
+
+    def test_srgb_config_unchanged(self):
+        from glowstick.color import _parse_ghostty_show_config
+
+        text = GHOSTTY_SHOW_CONFIG_SAMPLE + "window-colorspace = srgb\n"
+        p = _parse_ghostty_show_config(text)
+        self.assertNotIn("display-p3", p.source)
